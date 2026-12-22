@@ -254,6 +254,13 @@ function pesta(r){rut=r;$("fp").hidden=$("fr").hidden=true;$("fp").reset();$("fr
 $("vr").onclick=function(){pesta(true)};$("vp").onclick=function(){pesta(false)};
 
 reloj();setInterval(reloj,1000);clima();setInterval(clima,15*6e4);
+// Se actualiza solo: compara su versión con la publicada, sin interrumpir si lo estás usando
+var VERSION="2026-12-22.2",miro=0;
+function libre(){return !imp&&$("fp").hidden&&$("fr").hidden&&!$("ih").value&&!$("im").value}
+function actualiza(){if(Date.now()-miro<20000)return;miro=Date.now();
+ fetch("./?v="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(x){var m=/VERSION="([\d.-]+)"/.exec(x);
+  if(!m||m[1]===VERSION||!libre()||lee("probada","")===m[1]+VERSION)return;guarda("probada",m[1]+VERSION);location.replace("./?v="+m[1])}).catch(function(){})}
+setInterval(actualiza,10*6e4);setTimeout(actualiza,3000);document.addEventListener("visibilitychange",function(){if(!document.hidden)actualiza()});
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
 </script>
