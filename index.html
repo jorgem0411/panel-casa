@@ -39,15 +39,11 @@ form{display:grid;grid-gap:10px}
 #fi .w{grid-column:1/-1}
 #fp{grid-template-columns:1fr 176px}
 #fp .w{grid-column:1/-1;display:flex}#fp .w button{flex:1}#fp .w button+button{margin-left:10px}
-/* La pieza crece capa por capa, como en la impresora */
-#imp{display:flex;align-items:flex-end}
-#capas{width:112px;height:150px;flex:none;margin-right:24px;display:flex;flex-direction:column-reverse;border-bottom:4px solid #fff}
-#capas i{display:block;height:5px;margin:0 auto 1px;background:#ffffff30;border-radius:2px}
-#capas i.si{background:#ffd27a}
+#imp{display:flex;align-items:center}
+#aro{width:164px;height:164px;flex:none;margin-right:28px}#aro circle{fill:none;stroke:#ffffff2b;stroke-width:14}#aro #arco{stroke:#ffd27a}
+#rap{grid-column:1/-1;display:flex}#rap button{flex:1;padding:0}#rap button+button{margin-left:10px}
 #falta{font-size:54px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
-#pieza,#fin{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#pieza{font-size:22px;font-weight:600}
-#info{min-width:0;flex:1}#info button{margin-top:10px}
+#info{min-width:0;flex:1}#info button{margin:14px 10px 0 0}
 ul{list-style:none;margin:0;padding:0;max-height:184px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 li{display:flex;align-items:center;min-height:56px;border-bottom:1px solid #ffffff2e}
 li span{flex:1;min-width:0;font-size:20px;line-height:1.2;padding:6px 12px 6px 0}li small{display:block;font-size:16px;color:#ffffffd9}
@@ -93,13 +89,13 @@ li.ya small{color:#ffd27a;font-weight:600}li button{height:44px}
 
 <div class="abajo">
   <section>
-    <h2>Impresión 3D</h2>
+    <h2>Temporizador</h2>
     <div id="imp" hidden>
-      <div id="capas"></div>
-      <div id="info"><div id="pieza"></div><div id="falta"></div><div id="fin"></div><button id="quita">Terminar</button></div>
+      <svg id="aro" viewBox="0 0 164 164" aria-hidden="true"><circle cx="82" cy="82" r="72"/><circle id="arco" cx="82" cy="82" r="72" transform="rotate(-90 82 82)"/></svg>
+      <div id="info"><div id="falta"></div><div id="fin"></div><button id="mas5">+5 min</button><button id="quita">Cancelar</button></div>
     </div>
     <form id="fi" autocomplete="off">
-      <input class="w" id="in" maxlength="40" placeholder="¿Qué estás imprimiendo?" aria-label="Nombre de la pieza">
+      <div id="rap"><button type="button" data-m="5">5 min</button><button type="button" data-m="15">15 min</button><button type="button" data-m="30">30 min</button><button type="button" data-m="60">1 hora</button></div>
       <input id="ih" type="number" inputmode="numeric" min="0" max="99" placeholder="Horas" aria-label="Horas">
       <input id="im" type="number" inputmode="numeric" min="0" max="59" placeholder="Minutos" aria-label="Minutos">
       <button class="va w">Empezar</button>
@@ -175,26 +171,27 @@ function clima(){
  }).catch(function(){if(Date.now()-hayClima>3*36e5){$("clima").hidden=true}})}
 var hayClima=0;
 
-// Impresión 3D
-var imp=lee("impresion",null),son=null,N=24;
-(function(){for(var i=0;i<N;i++){var e=document.createElement("i"),t=i/(N-1);e.style.width=Math.round(58+Math.sin(t*5.2+.4)*26+(t>.86?12:0))+"%";$("capas").appendChild(e)}})();
-function dura(ms){var m=Math.ceil(ms/6e4),h=Math.floor(m/60);return h?h+" h "+dos(m%60)+" min":m+" min"}
+// Temporizador
+var imp=lee("tempo",null),son=null,L=2*Math.PI*72;
+function dura(ms){var s=Math.ceil(ms/1e3),h=Math.floor(s/3600);return (h?h+":":"")+(h?dos(Math.floor(s%3600/60)):Math.floor(s/60))+":"+dos(s%60)}
 function hhmm(t){var d=new Date(t);return dos(d.getHours())+":"+dos(d.getMinutes())}
 function pintaImp(){$("imp").hidden=!imp;$("fi").hidden=!!imp;if(!imp)return;
- var r=imp.fin-Date.now(),p=Math.max(0,Math.min(1,1-r/(imp.fin-imp.ini))),l=$("capas").children,otro=new Date(imp.fin).toDateString()!==new Date().toDateString();
- for(var i=0;i<N;i++)l[i].className=i<Math.floor(p*N)||p===1?"si":"";
- $("pieza").textContent=imp.n;$("falta").textContent=r>0?dura(r):"¡Lista!";
- $("fin").textContent=r>0?"Termina "+(otro?"el "+DIAS[new Date(imp.fin).getDay()]+" ":"")+"a las "+hhmm(imp.fin)+", va "+Math.floor(p*100)+" %":"Terminó a las "+hhmm(imp.fin);
- $("quita").textContent=r>0?"Cancelar":"Ya la saqué";
- if(r<=0&&!imp.son){imp.son=1;guarda("impresion",imp);toque=Date.now();document.body.className="";suena()}}
-function suena(){if(!son)return;for(var i=0;i<6;i++){var o=son.createOscillator(),g=son.createGain(),t=son.currentTime+i*.5;o.frequency.value=i%2?880:660;g.gain.setValueAtTime(.25,t);g.gain.linearRampToValueAtTime(0,t+.35);o.connect(g);g.connect(son.destination);o.start(t);o.stop(t+.4)}}
-$("fi").onsubmit=function(e){e.preventDefault();var h=parseInt($("ih").value,10)||0,m=parseInt($("im").value,10)||0,ms=(h*60+m)*6e4;
- if(ms<=0||h<0||m<0){avisa("Escribe cuánto va a tardar");return}
- // iOS solo permite sonido si se prepara con un toque
- try{var A=window.AudioContext||window.webkitAudioContext;son=son||new A();if(son.resume)son.resume()}catch(x){}
- imp={n:$("in").value.trim()||"Tu pieza",ini:Date.now(),fin:Date.now()+ms};guarda("impresion",imp);$("fi").reset();if(document.activeElement)document.activeElement.blur();window.scrollTo(0,0);pintaImp()};
-$("quita").onclick=function(){var v=imp,vivo=v.fin>Date.now();imp=null;guarda("impresion",null);pintaImp();if(vivo)avisa("Contador cancelado",function(){imp=v;guarda("impresion",v);pintaImp()})};
-
+ var r=imp.fin-Date.now(),q=r>0?Math.min(1,r/(imp.fin-imp.ini)):1,f=new Date(imp.fin),otro=f.toDateString()!==new Date().toDateString();
+ $("arco").setAttribute("stroke-dasharray",(q*L).toFixed(1)+" "+L.toFixed(1));$("falta").textContent=r>0?dura(r):"¡Listo!";
+ $("fin").textContent=r>0?"Suena "+(otro?"el "+DIAS[f.getDay()]+" ":"")+"a las "+hhmm(imp.fin):"Terminó a las "+hhmm(imp.fin);
+ $("quita").textContent=r>0?"Cancelar":"Apagar";
+ // Repite el aviso hasta un minuto o hasta que lo apagues
+ if(r<=0&&r>-6e4&&Date.now()-(imp.son||0)>5000){imp.son=Date.now();toque=Date.now();document.body.className="";suena()}}
+var notas=[];
+function suena(){if(!son)return;for(var i=0;i<6;i++){var o=son.createOscillator(),g=son.createGain(),t=son.currentTime+i*.5;o.frequency.value=i%2?880:660;g.gain.setValueAtTime(.25,t);g.gain.linearRampToValueAtTime(0,t+.35);o.connect(g);g.connect(son.destination);o.start(t);o.stop(t+.4);notas.push(o)}}
+function calla(){notas.forEach(function(o){try{o.stop()}catch(e){}});notas=[]}
+// iOS solo permite sonido si se prepara con un toque
+function listoSon(){try{var A=window.AudioContext||window.webkitAudioContext;son=son||new A();if(son.resume)son.resume()}catch(x){}}
+function empieza(ms){listoSon();imp={ini:Date.now(),fin:Date.now()+ms};guarda("tempo",imp);$("fi").reset();if(document.activeElement)document.activeElement.blur();window.scrollTo(0,0);pintaImp()}
+$("rap").onclick=function(e){var m=e.target.getAttribute("data-m");if(m)empieza(m*6e4)};
+$("fi").onsubmit=function(e){e.preventDefault();var h=parseInt($("ih").value,10)||0,m=parseInt($("im").value,10)||0;if(h<0||m<0||h+m<=0){avisa("Escribe cuánto tiempo");return}empieza((h*60+m)*6e4)};
+$("mas5").onclick=function(){listoSon();calla();var n=Date.now();if(imp.fin<n)imp={ini:n,fin:n+3e5};else imp.fin+=3e5;guarda("tempo",imp);pintaImp()};
+$("quita").onclick=function(){var v=imp,vivo=v.fin>Date.now();calla();imp=null;guarda("tempo",null);pintaImp();if(vivo)avisa("Temporizador cancelado",function(){imp=v;guarda("tempo",v);pintaImp()})};
 // Pendientes
 var pen=lee("pendientes",[]);
 function pintaLista(){var hoy=ahora();hoy.setHours(0,0,0,0);var ul=$("lista");ul.innerHTML="";$("nada").hidden=pen.length>0||!$("fp").hidden;ul.hidden=!$("fp").hidden;
