@@ -48,6 +48,14 @@ ul{list-style:none;margin:0;padding:0;max-height:184px;overflow-y:auto;-webkit-o
 li{display:flex;align-items:center;min-height:56px;border-bottom:1px solid #ffffff2e}
 li span{flex:1;min-width:0;font-size:20px;line-height:1.2;padding:6px 12px 6px 0}li small{display:block;font-size:16px;color:#ffffffd9}
 li.ya small{color:#ffd27a;font-weight:600}li button{height:44px}
+.pes{display:flex;margin-bottom:10px}.pes button{height:44px;margin-right:8px}.pes button[aria-pressed=true]{background:#fff;color:#14251f}
+#dias{grid-column:1/-1;display:flex}#dias button{flex:1;padding:0;height:44px}#dias button+button{margin-left:6px}#dias button[aria-pressed=true]{background:#fff;color:#14251f}
+#fr{grid-template-columns:1fr}
+#rutina li button{background:none}#rutina .haz{flex:1;min-width:0;height:auto;min-height:56px;padding:6px 8px 6px 0;display:flex;align-items:center;text-align:left;font-size:20px;font-weight:500;line-height:1.2}
+#rutina .haz i{flex:none;width:34px;height:34px;border-radius:50%;border:3px solid #fff;margin-right:14px;text-align:center;font:600 22px/28px sans-serif;color:transparent}
+#rutina .ya i{background:#ffd27a;border-color:#ffd27a;color:#241a05}#rutina .ya .haz{color:#ffffffc7}
+#rutina .fuera{width:44px;padding:0;font-size:24px}#rutina li.fin{font-size:20px;font-weight:600;color:#ffd27a}
+#ideas{margin-top:12px}#ideas button{height:44px;margin:0 8px 8px 0}
 .nada{margin:0;font-size:20px;max-width:22em}
 #aviso{position:fixed;left:50%;top:24px;transform:translateX(-50%);-webkit-transform:translateX(-50%);background:#0b1424;border-radius:8px;padding:8px 8px 8px 20px;display:flex;align-items:center;white-space:nowrap}
 #aviso button{margin-left:16px}
@@ -79,6 +87,9 @@ li.ya small{color:#ffd27a;font-weight:600}li button{height:44px}
   <path id="m1" d="M-600 800V470l180-40 170 34 160-44 130 30 150-26 130 34 170-48 140 40 170-36 160 42 190-40 160 46 190-34 230 40V800z"/>
   <path id="m2" d="M-600 800V540l260-22 200 16 220-26c90-10 170-22 240-62 60-34 104-86 142-122l18-8 16 6 20-4 16 8c40 40 84 92 146 126 70 38 150 48 236 58l220 20 490-14V800z"/>
   <path id="nieve" d="M430 358c12-13 22-24 32-34l18-8 16 6 20-4 16 8c10 10 20 21 31 33l-17-5-12 17-16-15-15 23-16-24-14 14-13-17z"/>
+  <path id="ruta" d="M80 508c90-10 170-22 240-62 60-34 104-86 142-122l18-8 16 6" fill="none"/>
+  <g id="luces"></g>
+  <g id="bandera" opacity="0"><path d="M498 324v-52" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M500 272l34 11-34 12z" fill="#ffd27a"/></g>
   <path id="m3" transform="translate(0 -14)" d="M-600 1000V520c300-22 500-22 760-14 280 9 420-22 700-14 240 7 420 16 764 6V1000z"/>
 </svg>
 
@@ -102,8 +113,15 @@ li.ya small{color:#ffd27a;font-weight:600}li button{height:44px}
     </form>
   </section>
   <section>
-    <h2>Pendientes</h2>
+    <div class="pes"><button id="vr" aria-pressed="true">Rutina</button><button id="vp" aria-pressed="false">Pendientes</button></div>
     <button class="mas" id="mas">Agregar</button>
+    <form id="fr" hidden autocomplete="off">
+      <input id="rt" maxlength="40" placeholder="¿Qué haces cada día?" aria-label="Tarea de la rutina">
+      <div id="dias"></div>
+      <div style="display:flex"><button type="button" id="rc" style="flex:1;margin-right:10px">Cancelar</button><button class="va" style="flex:1">Guardar</button></div>
+    </form>
+    <div id="vacia" hidden><p class="nada">Arma tu rutina. Toca una idea o agrega la tuya.</p><div id="ideas"></div></div>
+    <ul id="rutina"></ul>
     <form id="fp" hidden autocomplete="off">
       <input id="pt" maxlength="60" placeholder="¿Qué tienes que hacer?" aria-label="Pendiente">
       <input id="pf" type="date" aria-label="Fecha">
@@ -155,7 +173,7 @@ function pintaCielo(d){
 // Reloj
 var toque=0,ultimo="";
 function reloj(){var d=ahora(),h=dos(d.getHours())+":"+dos(d.getMinutes());
- if(h!==ultimo){ultimo=h;$("hora").textContent=h;var f=DIAS[d.getDay()]+", "+d.getDate()+" de "+MESES[d.getMonth()];$("fecha").textContent=f[0].toUpperCase()+f.slice(1);pintaCielo(d);pintaLista()}
+ if(h!==ultimo){ultimo=h;$("hora").textContent=h;var f=DIAS[d.getDay()]+", "+d.getDate()+" de "+MESES[d.getMonth()];$("fecha").textContent=f[0].toUpperCase()+f.slice(1);pintaCielo(d);pintaLista();pintaRutina()}
  var n=d.getHours();document.body.className=(n>=22||n<6)&&Date.now()-toque>60000?"noche":"";pintaImp()}
 ["touchstart","mousedown","keydown"].forEach(function(e){document.addEventListener(e,function(){toque=Date.now();document.body.className=""},{passive:true})});
 
@@ -193,15 +211,47 @@ $("fi").onsubmit=function(e){e.preventDefault();var h=parseInt($("ih").value,10)
 $("mas5").onclick=function(){listoSon();calla();var n=Date.now();if(imp.fin<n)imp={ini:n,fin:n+3e5};else imp.fin+=3e5;guarda("tempo",imp);pintaImp()};
 $("quita").onclick=function(){var v=imp,vivo=v.fin>Date.now();calla();imp=null;guarda("tempo",null);pintaImp();if(vivo)avisa("Temporizador cancelado",function(){imp=v;guarda("tempo",v);pintaImp()})};
 // Pendientes
-var pen=lee("pendientes",[]);
-function pintaLista(){var hoy=ahora();hoy.setHours(0,0,0,0);var ul=$("lista");ul.innerHTML="";$("nada").hidden=pen.length>0||!$("fp").hidden;ul.hidden=!$("fp").hidden;
+var pen=lee("pendientes",[]),rut=true;
+function pintaLista(){var hoy=ahora();hoy.setHours(0,0,0,0);var ul=$("lista");ul.innerHTML="";$("nada").hidden=rut||pen.length>0||!$("fp").hidden;ul.hidden=rut||!$("fp").hidden;$("vp").textContent="Pendientes"+(pen.length?" "+pen.length:"");
  pen.sort(function(a,b){return (a.f||"9").localeCompare(b.f||"9")}).forEach(function(p){var li=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");s.textContent=p.t;
   if(p.f){var q=p.f.split("-"),d=new Date(+q[0],q[1]-1,+q[2]),n=Math.round((d-hoy)/864e5),x=document.createElement("small");x.textContent=n<0?"Era el "+d.getDate()+" de "+MESES[d.getMonth()]:n===0?"Hoy":n===1?"Mañana":n<7?"El "+DIAS[d.getDay()]:"El "+d.getDate()+" de "+MESES[d.getMonth()];if(n<=1)li.className="ya";s.appendChild(x)}
   b.textContent="Listo";b.setAttribute("aria-label","Listo: "+p.t);b.onclick=function(){pen=pen.filter(function(o){return o!==p});guarda("pendientes",pen);pintaLista();avisa("Pendiente terminado",function(){pen.push(p);guarda("pendientes",pen);pintaLista()})};
   li.appendChild(s);li.appendChild(b);ul.appendChild(li)})}
 function abre(v){$("fp").hidden=!v;$("mas").hidden=v;pintaLista();if(v)$("pt").focus();else{$("fp").reset();window.scrollTo(0,0)}}
-$("mas").onclick=function(){abre(true)};$("pc").onclick=function(){abre(false)};
+$("pc").onclick=function(){abre(false)};
 $("fp").onsubmit=function(e){e.preventDefault();var t=$("pt").value.trim();if(!t){avisa("Escribe el pendiente");return}pen.push({t:t,f:$("pf").value});guarda("pendientes",pen);if(document.activeElement)document.activeElement.blur();abre(false)};
+
+// Rutina: se reinicia sola cada día. hechas = {fecha: [ids]}, completos = fechas con todo hecho
+var tareas=lee("rutina",[]),hechas=lee("hechas",{f:"",ids:[]}),completos=lee("completos",[]),SIGLAS=["D","L","M","M","J","V","S"],elige=[];
+function clave(d){return d.getFullYear()+"-"+dos(d.getMonth()+1)+"-"+dos(d.getDate())}
+function deHoy(d){return tareas.filter(function(t){return t.d.indexOf(d.getDay())>=0})}
+function racha(){var d=ahora(),n=0;d.setHours(12,0,0,0);for(var i=0;i<400;i++){if(completos.indexOf(clave(d))>=0)n++;else if(i>0&&deHoy(d).length)break;d.setDate(d.getDate()-1)}return n}
+function grabaR(){guarda("rutina",tareas);guarda("hechas",hechas);guarda("completos",completos)}
+function revisa(){var k=clave(ahora()),l=deHoy(ahora()),todo=l.length>0&&l.every(function(t){return hechas.ids.indexOf(t.id)>=0}),i=completos.indexOf(k);if(todo&&i<0)completos.push(k);if(!todo&&i>=0)completos.splice(i,1);completos=completos.slice(-400);grabaR();return todo}
+function crea(e,t){var x=document.createElement(e);if(t)x.textContent=t;return x}
+function pintaRutina(){var d=ahora(),k=clave(d);if(hechas.f!==k){hechas={f:k,ids:[]};guarda("hechas",hechas)}
+ var l=deHoy(d),n=l.filter(function(t){return hechas.ids.indexOf(t.id)>=0}).length,todo=l.length>0&&n===l.length,ul=$("rutina"),ed=!$("fr").hidden;
+ $("vr").textContent="Rutina"+(l.length?" "+n+"/"+l.length:"");$("vr").setAttribute("aria-pressed",rut);$("vp").setAttribute("aria-pressed",!rut);
+ $("vacia").hidden=!rut||ed||tareas.length>0;ul.hidden=!rut||ed;ul.innerHTML="";
+ if(todo){var r=racha(),f=crea("li",r>1?"¡Rutina completa! Llevas "+r+" días seguidos.":"¡Rutina completa por hoy!");f.className="fin";ul.appendChild(f)}
+ if(tareas.length&&!l.length){ul.appendChild(crea("li","Hoy no tienes tareas en tu rutina."))}
+ l.slice().sort(function(a,b){return (hechas.ids.indexOf(a.id)>=0)-(hechas.ids.indexOf(b.id)>=0)}).forEach(function(t){var si=hechas.ids.indexOf(t.id)>=0,li=crea("li"),b=crea("button"),x=crea("button","×");li.className=si?"ya":"";b.className="haz";b.setAttribute("aria-pressed",si);b.appendChild(crea("i","✓"));b.appendChild(crea("span",t.t));
+  b.onclick=function(){hechas.ids=si?hechas.ids.filter(function(i){return i!==t.id}):hechas.ids.concat(t.id);revisa();pintaRutina()};
+  x.className="fuera";x.setAttribute("aria-label","Quitar de la rutina: "+t.t);x.onclick=function(){var antes=tareas.slice();tareas=tareas.filter(function(o){return o!==t});revisa();pintaRutina();avisa("Tarea quitada de la rutina",function(){tareas=antes;revisa();pintaRutina()})};
+  li.appendChild(b);li.appendChild(x);ul.appendChild(li)});
+ // Una luz por tarea, subiendo por el volcán
+ var R=$("ruta"),L2=R.getTotalLength(),s="",m=Math.min(l.length,12),h=l.length?Math.round(n/l.length*m):0;
+ for(var i=0;i<m;i++){var p=R.getPointAtLength(L2*(m===1?.79:.45+.34*i/(m-1))),on=i<h;s+='<circle cx="'+p.x.toFixed(1)+'" cy="'+(p.y+9).toFixed(1)+'" r="'+(on?8:6)+'" fill="'+(on?"#ffd27a":"#ffffff40")+'" stroke="'+(on?"#ffd27a":"#fff")+'" stroke-width="2"/>'}
+ $("luces").innerHTML=s;$("bandera").style.opacity=todo?1:0}
+function alta(t,d){tareas.push({id:"t"+Date.now()+Math.floor(Math.random()*1e4),t:t,d:d});revisa();pintaRutina()}
+["Tender la cama","Tomar agua","Sacar la basura","Anotar mis gastos"].forEach(function(t){var b=crea("button",t);b.onclick=function(){alta(t,[0,1,2,3,4,5,6])};$("ideas").appendChild(b)});
+[1,2,3,4,5,6,0].forEach(function(n){var b=crea("button",SIGLAS[n]);b.type="button";b.setAttribute("aria-label",DIAS[n]);b.onclick=function(){var i=elige.indexOf(n);if(i<0)elige.push(n);else elige.splice(i,1);b.setAttribute("aria-pressed",i<0)};$("dias").appendChild(b)});
+function abreR(v){$("fr").hidden=!v;$("mas").hidden=v;if(v){elige=[0,1,2,3,4,5,6];[].forEach.call($("dias").children,function(b){b.setAttribute("aria-pressed",true)});pintaRutina();$("rt").focus()}else{$("fr").reset();window.scrollTo(0,0);pintaRutina()}}
+$("fr").onsubmit=function(e){e.preventDefault();var t=$("rt").value.trim();if(!t){avisa("Escribe la tarea");return}if(!elige.length){avisa("Elige por lo menos un día");return}if(document.activeElement)document.activeElement.blur();tareas.push({id:"t"+Date.now(),t:t,d:elige.slice()});revisa();abreR(false)};
+$("rc").onclick=function(){abreR(false)};
+$("mas").onclick=function(){if(rut)abreR(true);else abre(true)};
+function pesta(r){rut=r;$("fp").hidden=$("fr").hidden=true;$("fp").reset();$("fr").reset();$("mas").hidden=false;pintaLista();pintaRutina()}
+$("vr").onclick=function(){pesta(true)};$("vp").onclick=function(){pesta(false)};
 
 reloj();setInterval(reloj,1000);clima();setInterval(clima,15*6e4);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
